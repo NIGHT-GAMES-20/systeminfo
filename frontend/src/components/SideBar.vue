@@ -1,78 +1,69 @@
 <template>
-  <!-- Single wrapper element. Width transitions dynamically based on state -->
+  <!-- Single wrapper element. Only the width and the labels change between states -->
   <div
-    class="sticky top-0 h-screen bg-mist-800/30 flex flex-col transition-all duration-200 ease-in-out overflow-hidden"
-    :class="showExtendedLeftPanel ? 'w-40 p-3' : 'w-10 pt-3 items-center'"
+    class="sticky top-0 h-screen bg-mist-800/30 flex flex-col p-2 transition-all duration-200 ease-in-out overflow-hidden"
+    :class="showExtendedLeftPanel ? 'w-40' : 'w-13'"
   >
-    <div v-if="showExtendedLeftPanel" class="flex flex-col w-full h-full">
-      <div class="flex flex-row justify-end items-center">
-        <button @click="panelControl" class="hover:opacity-80 cursor-pointer">
-          <PanelLeftClose :size="20"/>
-        </button>
-      </div>
-      <ul class="list-none flex flex-col gap-3 pt-20" key="menu">
-        <li class="flex flex-row gap-5 items-center p-2  bg-teal-500/20 text-teal-300 w-full rounded-xl cursor-pointer" @click="() => node_modal_open = true" >
-          <GraphStar :size="18" />
-          <span>
-            Nodes
-          </span>
-          <NodeModal :isOpen="node_modal_open" @exit="() => node_modal_open = false" />
-        </li>
-        <li class="flex flex-row gap-5 items-center p-2  bg-teal-500/20 text-teal-300 w-full rounded-xl cursor-pointer" @click="() => settings_modal_open = true" >
-          <Settings :size="18" />
-          <span>
-            Settings
-          </span>
-          <SettingsModal :isOpen="settings_modal_open" @exit="() => settings_modal_open = false" />
-        </li>
-        <li
-          v-for="item in menuItems"
-          :key="item.id"
-          class="flex flex-row gap-5 items-center p-2 cursor-pointer"
-          :class="item.id == props.selected ? 'bg-mist-300/30 w-full rounded-xl' : ''"
-          @click="emit('selected', item.id)"
-        >
-          <Component :is="item.icon" :size="18"/>
-          <span>
-            {{ item.label }}
-          </span>
-        </li>
-      </ul>
-    </div>
+    <button
+      type="button"
+      class="self-end shrink-0"
+      :class="[buttonBase, idle, 'w-9 justify-center']"
+      :aria-label="showExtendedLeftPanel ? 'Collapse panel' : 'Expand panel'"
+      :aria-expanded="showExtendedLeftPanel"
+      @click="panelControl"
+    >
+      <component :is="showExtendedLeftPanel ? PanelLeftClose : PanelLeftOpen" :size="20" />
+    </button>
 
-    <div v-else class="flex flex-col items-center w-full h-full">
-      <button @click="panelControl" class="hover:opacity-80 cursor-pointer">
-        <PanelLeftOpen :size="20"/>
-      </button>
-      <ul class="list-none flex flex-col gap-3 pt-20" key="menu">
-        <li class="flex flex-row gap-5 items-center p-2  bg-teal-500/20 text-teal-300 w-full rounded-xl" @click="() => node_modal_open = true" >
-          <GraphStar :size="18" />
-          <NodeModal :isOpen="node_modal_open" @exit="() => node_modal_open = false" />
-        </li>
-        <li class="flex flex-row gap-5 items-center p-2  bg-teal-500/20 text-teal-300 w-full rounded-xl" @click="() => settings_modal_open = true" >
-          <Settings :size="18" />
-          <SettingsModal :isOpen="settings_modal_open" @exit="() => settings_modal_open = false" />
-        </li>
-        <li
-          v-for="item in menuItems"
-          :key="item.id"
-          class="flex flex-row gap-5 items-center p-2"
-          @click="emit('selected', item.id)"
-          :class="item.id == props.selected ? 'bg-mist-300/30 w-full rounded-xl' : ''"
-        >
-          <Component :is="item.icon" :size="18"/>
+    <!-- Sections: switch the main view -->
+    <nav class="mt-20 min-h-0 overflow-y-auto overflow-x-hidden">
+      <ul class="list-none flex flex-col gap-2">
+        <li v-for="item in menuItems" :key="item.id">
+          <button
+            type="button"
+            :class="[buttonBase, item.id === props.selected ? active : idle, 'w-full']"
+            :aria-current="item.id === props.selected ? 'page' : undefined"
+            :aria-label="item.label"
+            :title="showExtendedLeftPanel ? undefined : item.label"
+            @click="emit('selected', item.id)"
+          >
+            <component :is="item.icon" :size="18" class="shrink-0" />
+            <span v-if="showExtendedLeftPanel">{{ item.label }}</span>
+          </button>
         </li>
       </ul>
-    </div>
+    </nav>
+
+    <!-- Utilities: open modals. Set apart by position, not by colour -->
+    <ul class="list-none flex flex-col gap-2 mt-auto shrink-0 border-t border-mist-300/15 pt-2">
+      <li v-for="item in modalItems" :key="item.label">
+        <button
+          type="button"
+          :class="[buttonBase, idle, 'w-full']"
+          aria-haspopup="dialog"
+          :aria-label="item.label"
+          :title="showExtendedLeftPanel ? undefined : item.label"
+          @click="item.open"
+        >
+          <component :is="item.icon" :size="18" class="shrink-0" />
+          <span v-if="showExtendedLeftPanel">{{ item.label }}</span>
+        </button>
+      </li>
+    </ul>
+
+    <!-- One instance each, outside the buttons so clicks inside a modal can't re-trigger them -->
+    <NodeModal :isOpen="node_modal_open" @exit="node_modal_open = false" />
+    <SettingsModal :isOpen="settings_modal_open" @exit="settings_modal_open = false" />
   </div>
 </template>
-<script setup lang="ts">
-import { PanelLeftClose, PanelLeftOpen, Cpu, MemoryStick, Gpu, HardDrive, DiagramFlowHorizontal , Network, Settings, GraphStar } from '@lucide/vue';
-import { ref } from 'vue';
-import NodeModal from './NodeModal.vue';
-import SettingsModal from './SettingsModal.vue'
 
-const emit = defineEmits < {
+<script setup lang="ts">
+import { PanelLeftClose, PanelLeftOpen, Cpu, MemoryStick, Gpu, HardDrive, DiagramFlowHorizontal, Network, Settings, GraphStar } from '@lucide/vue';
+import { ref, watch } from 'vue';
+import NodeModal from './NodeModal.vue';
+import SettingsModal from './SettingsModal.vue';
+
+const emit = defineEmits<{
   selected: [id: string]
 }>()
 
@@ -83,7 +74,19 @@ const props = defineProps<{
 const node_modal_open = ref(false)
 const settings_modal_open = ref(false)
 
-const showExtendedLeftPanel = ref(localStorage.getItem("panel_extended") ?? false);
+const stored = localStorage.getItem('panel_extended');
+const showExtendedLeftPanel = ref(stored === null ? true : stored === 'true');
+
+watch(showExtendedLeftPanel, (val) => {
+  localStorage.setItem('panel_extended', String(val));
+});
+
+// Shared button styles, so every item has the same size, shape and states.
+// px-2.25 centres an 18px icon in the collapsed panel, so icons don't shift on toggle.
+const buttonBase = 'flex h-9 items-center gap-3 px-2.25 rounded-lg whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-400';
+const idle = 'text-mist-400 hover:bg-mist-300/10 hover:text-mist-100';
+const active = 'bg-teal-500/20 text-teal-300';
+
 const menuItems = [
   { id: 'cpu', label: 'CPU', icon: Cpu },
   { id: 'ram', label: 'RAM', icon: MemoryStick },
@@ -93,8 +96,12 @@ const menuItems = [
   { id: 'processes', label: 'Processes', icon: DiagramFlowHorizontal }
 ];
 
+const modalItems = [
+  { label: 'Nodes', icon: GraphStar, open: () => { node_modal_open.value = true } },
+  { label: 'Settings', icon: Settings, open: () => { settings_modal_open.value = true } }
+];
+
 function panelControl() : void {
   showExtendedLeftPanel.value = !showExtendedLeftPanel.value
 }
-
 </script>

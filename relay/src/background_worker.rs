@@ -1,13 +1,11 @@
-use crate::helper_functions::*;
 use crate::info_collectors::cpu_ram::*;
 use crate::info_collectors::disk::*;
 use crate::info_collectors::gpu::*;
+use crate::info_collectors::network::*;
 use crate::info_collectors::processes::*;
 use crate::types::*;
 use chrono::Local;
 use std::collections::HashMap;
-use std::fs;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use sysinfo::Disks;
@@ -54,8 +52,6 @@ pub async fn background_metrics_updater(
             return;
         }
     };
-
-    let sys_net = Path::new("/sys/class/net");
     sys.refresh_all();
     let mut interval = time::interval(duration);
 
@@ -91,6 +87,8 @@ pub async fn background_metrics_updater(
             None
         }
     };
+
+    let mut net_tracker = NetTracker::new();
 
     loop {
         tokio::select! {
@@ -159,27 +157,8 @@ pub async fn background_metrics_updater(
                                     });
                                 }
 
-                let mut network_interfaces: NetworkInterfaces = Vec::new();
+                let network_interfaces: NetworkInterfaces = net_tracker.collect();
 
-                if let Ok(entries) = fs::read_dir(sys_net) {
-                    for entry in entries.flatten() {
-                        let iface_name = entry.file_name().into_string().unwrap();
-                        let tx_bytes = read_sys_file(&iface_name, "statistics/tx_bytes");
-                        let rx_bytes = read_sys_file(&iface_name, "statistics/rx_bytes");
-                        let mut speed = read_sys_file(&iface_name, "speed");
-
-                        if speed == "0" || speed.contains('-') {
-                            speed = "N/A (Virtual/Down)".to_string();
-                        }
-
-                        network_interfaces.push(NetworkInterfaceInfo {
-                            name: iface_name,
-                            tx_bytes,
-                            rx_bytes,
-                            speed_mbps: speed,
-                        });
-                    }
-                }
 
                 let cpus = sys.cpus();
                 let avg_cpu = if cpus.is_empty() {

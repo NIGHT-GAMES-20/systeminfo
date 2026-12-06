@@ -1,9 +1,12 @@
-use crate::helper_functions::*;
 use crate::types::*;
 use std::collections::BTreeMap;
 use std::fs;
 use std::process::Command;
 use sysinfo::Components;
+
+pub fn clean_float(val: Option<f32>) -> Option<f32> {
+    val.filter(|v| !v.is_nan())
+}
 
 pub fn get_populated_ram() -> Result<Vec<RamStick>, String> {
     let output = Command::new("udevadm")

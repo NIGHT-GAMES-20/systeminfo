@@ -1,5 +1,4 @@
 mod background_worker;
-mod helper_functions;
 mod info_collectors;
 mod init;
 mod types;

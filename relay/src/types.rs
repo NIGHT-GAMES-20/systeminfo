@@ -49,8 +49,10 @@ pub struct SwapInfo {
 #[derive(Serialize, Clone)]
 pub struct NetworkInterfaceInfo {
     pub name: String,
-    pub tx_bytes: String,
-    pub rx_bytes: String,
+    pub tx_bytes: u64,
+    pub rx_bytes: u64,
+    pub tx_bytes_per_sec: f64,
+    pub rx_bytes_per_sec: f64,
     pub speed_mbps: String,
 }
 

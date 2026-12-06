@@ -17,7 +17,7 @@ pub fn get_top_processes(
 
     procs
         .into_iter()
-        .take(processes_config.count.max(100))
+        .take(processes_config.count.min(100))
         .map(|p| {
             let user = p
                 .user_id()

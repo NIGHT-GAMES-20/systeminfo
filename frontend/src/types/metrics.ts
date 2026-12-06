@@ -22,8 +22,10 @@ export interface SwapInfo {
 
 export interface NetworkInterfaceInfo {
   name: string;
-  tx_bytes: string;
-  rx_bytes: string;
+  tx_bytes: number;
+  rx_bytes: number;
+  tx_bytes_per_sec: number;
+  rx_bytes_per_sec: number;
   speed_mbps: string;
 }
 
@@ -190,6 +192,18 @@ export interface StorageSummary {
   smart_last_updated: string | null;
 }
 
+export interface ProcessInfo{
+  pid: number,
+  name: string,
+  user: string,
+  command: string,
+  cpu_usage: number,
+  memory_bytes: number,
+  memory_mb: number,
+  status: string,
+  run_time_secs: number,
+}
+
 export interface MetricsSnapshot {
   hostname: string;
   cpu: CPUInfo;
@@ -200,7 +214,13 @@ export interface MetricsSnapshot {
   storage: StorageSummary;
   temp_sensor_readings: TempSensorReading[];
   network_interfaces: NetworkInterfaces;
+  processes: ProcessInfo[];
   uptime_secs: number;
   polling_interval_secs: number;
   timestamp: string;
+}
+
+export interface SmartArg {
+  device: string;
+  args: string[];
 }

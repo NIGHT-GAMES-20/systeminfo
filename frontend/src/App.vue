@@ -13,6 +13,15 @@
         <SectionWrapper class="max-w-[calc(100%-8rem)]" :id="'gpu'" :activeSection="selected" @section-enter="changeSelection">
           <GpuSection />
         </SectionWrapper>
+        <SectionWrapper class="max-w-[calc(100%-8rem)]" :id="'drives'" :activeSection="selected" @section-enter="changeSelection">
+          <DiskSection />
+        </SectionWrapper>
+        <SectionWrapper class="max-w-[calc(100%-8rem)]" :id="'network'" :activeSection="selected" @section-enter="changeSelection">
+          <NetworkSection />
+        </SectionWrapper>
+        <SectionWrapper class="max-w-[calc(100%-8rem)]" :id="'processes'" :activeSection="selected" @section-enter="changeSelection">
+          <ProcessesSection />
+        </SectionWrapper>
       </div>
     </div>
   </div>
@@ -27,8 +36,14 @@ import SectionWrapper from './components/SectionWrapper.vue';
 import CpuSection from './components/CpuSection.vue';
 import MemorySection from './components/MemorySection.vue';
 import GpuSection from './components/GpuSection.vue';
+import NetworkSection from './components/NetworkSection.vue';
+import DiskSection from './components/DiskSection.vue';
+import ProcessesSection from './components/ProcessesSection.vue';
 import { useSystemMetrics } from './composables/useSystemMetrics';
 import { useClimateMetrics } from './composables/useClimateMetrics';
+import { type SmartArg } from './types/metrics'
+
+
 
 const selected = ref("cpu")
 const DEFAULT_RATE = 5 // seconds
@@ -36,6 +51,8 @@ const DEFAULT_RATE = 5 // seconds
 const urlName = localStorage.getItem('selected_node') ?? "default"
 const urls = JSON.parse(localStorage.getItem('available_nodes') ?? '{"default": "/systeminfo/api"}')
 const url = urls[urlName]
+
+const smart_args: SmartArg[] = JSON.parse(localStorage.getItem('smart_args') ?? '[]')
 
 function changeSelection(id: string): void {
   selected.value = id;
@@ -64,6 +81,10 @@ onMounted(async () => {
   await systemMetrics.updatePollingRate(`${url}/set-interval`, rate)
   await systemMetrics.fetchMetrics(`${url}/metrics`)
   await climateMetrics.updateClimateMetrics()
+
+  for (const arg of smart_args) {
+    await systemMetrics.updateSmartArgs(`${url}/set-smart-args`, arg)
+  }
 
   metricsTimer = window.setInterval(async () => {
   await systemMetrics.fetchMetrics(`${url}/metrics`)
